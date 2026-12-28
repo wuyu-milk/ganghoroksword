@@ -25,6 +25,7 @@ button.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
 input[type=color]{width:44px;height:32px;padding:0;border:0;background:none;cursor:pointer}
 label{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}label input[type=range]{flex:1}
 @media(max-width:700px){body{grid-template-columns:1fr;grid-template-rows:52% 48%}aside{border-left:0;border-top:2px solid var(--line)}}
+button:has(.mini){display:flex;align-items:center;gap:6px}.mini{width:34px;height:44px;flex:none;touch-action:auto}
 </style></head><body>
 <main id="stage"><svg id="svg" aria-label="검 술 미리보기"></svg></main>
 <aside>
@@ -139,9 +140,12 @@ S.items.push(n);sel=n.id;update();
 svg.querySelector(`[data-id="${n.id}"]`).scrollIntoView({block:'nearest',behavior:'smooth'})}
 ['구슬','전통 매듭','고정 매듭','장식','술'].forEach(g=>{
 const d=document.createElement('div');d.innerHTML=`<h2>${g}</h2><div class="row"></div>`;
-for(const t in K)if(K[t][1]==g){const b=document.createElement('button');b.textContent=K[t][0]+' 달기';if(t=='fix')b.className='main';b.onclick=()=>add({t});d.lastChild.append(b)}
+for(const t in K)if(K[t][1]==g){const b=document.createElement('button');b.innerHTML=`<svg class="mini" data-t="${t}" aria-hidden="true"></svg>${K[t][0]} 달기`;if(t=='fix')b.className='main';b.onclick=()=>add({t});d.lastChild.append(b)}
 $('adds').append(d)});
-[['#a32638','홍'],['#1f4e79','남'],['#2f7f79','청록'],['#d8b45a','금'],['#ece8dc','백'],['#22252b','흑'],['#7b5a9e','자']].forEach(([c,n])=>{const b=document.createElement('button');b.textContent=n;b.style.borderBottom=`5px solid ${c}`;b.onclick=()=>{$('newc').value=c;const i=S.items.find(i=>i.id==sel);if(i){i.c=c;update()}};$('sw').append(b)});
+/* 버튼 옆 작은 모양: 고른 색을 따라간다 */
+function thumbs(){const c=$('newc').value;document.querySelectorAll('.mini').forEach(v=>{const t=v.dataset.t,H=K[t][2];v.setAttribute('viewBox',`-52 -3 104 ${H+6}`);v.innerHTML=art({id:'m'+t,t,c,s:1,len:1})})}
+thumbs();$('newc').oninput=thumbs;
+[['#a32638','홍'],['#1f4e79','남'],['#2f7f79','청록'],['#d8b45a','금'],['#ece8dc','백'],['#22252b','흑'],['#7b5a9e','자']].forEach(([c,n])=>{const b=document.createElement('button');b.textContent=n;b.style.borderBottom=`5px solid ${c}`;b.onclick=()=>{$('newc').value=c;thumbs();const i=S.items.find(i=>i.id==sel);if(i){i.c=c;update()}};$('sw').append(b)});
 $('sel').oninput=e=>{const k=e.target.dataset.p,i=S.items.find(i=>i.id==sel);if(!k||!i)return;i[k]=k=='c'?e.target.value:+e.target.value;draw();save()};
 $('sel').onclick=e=>{const a=e.target.dataset.a,i=S.items.find(i=>i.id==sel);if(!a||!i)return;if(a=='copy')add({...i});else{S.items=S.items.filter(x=>x!=i);sel=null;update()}};
 const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
@@ -176,7 +180,8 @@ const img=new Image();
 img.onload=()=>{const cv=document.createElement('canvas');cv.width=1200;cv.height=H*3;const x=cv.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,1200,H*3);x.drawImage(img,0,0);
 if(real){const q=x.getImageData(0,0,1200,H*3),p=q.data;for(let k=0;k<p.length;k+=4){const n=(Math.random()-.5)*16+((k/4%1200+(k/4800|0))%5<2?3:-3);p[k]+=n;p[k+1]+=n;p[k+2]+=n}x.putImageData(q,0,0)}
 cv.toBlob(async b=>{const fail=t=>{$('msg').textContent=t;$('shot').src=cv.toDataURL();$('shot').hidden=false};
-try{const dl=window.claude&&await window.claude.use('downloads');if(!dl)return fail('바로 저장할 수 없어요. 아래 그림을 길게 누르거나 우클릭해 저장하세요.');await dl.save({filename:real?'검술-실사풍.png':'검술.png',data:b});$('shot').hidden=true;$('msg').textContent='저장했어요.'}catch(e){fail('저장되지 않았어요. 다시 누르거나 아래 그림을 저장하세요.')}})};
+try{if(!window.claude){const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=real?'검술-실사풍.png':'검술.png';l.click();$('msg').textContent='저장했어요.';return}
+const dl=await window.claude.use('downloads');if(!dl)return fail('바로 저장할 수 없어요. 아래 그림을 길게 누르거나 우클릭해 저장하세요.');await dl.save({filename:real?'검술-실사풍.png':'검술.png',data:b});$('shot').hidden=true;$('msg').textContent='저장했어요.'}catch(e){fail('저장되지 않았어요. 다시 누르거나 아래 그림을 저장하세요.')}})};
 img.onerror=()=>$('msg').textContent='그림을 만들지 못했어요. 다시 눌러 주세요.';
 img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)};
 $('save').onclick=()=>exportPng(false);$('real').onclick=()=>exportPng(true);
